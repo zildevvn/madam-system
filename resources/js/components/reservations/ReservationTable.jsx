@@ -31,7 +31,7 @@ const ReservationTable = ({ reservations, onView, onEdit, onDone, onCancel, isAd
                                     className={`
                                         transition-colors
                                         ${r.status === 'completed' ? 'bg-emerald-50/20 hover:bg-emerald-50/30 opacity-75 line-through' : ''}
-                                        ${r.status === 'cancelled' ? 'bg-red-50/20 hover:bg-red-50/30 opacity-60 line-through' : ''}
+                                        ${r.status === 'cancelled' ? 'bg-red-50/20 hover:bg-red-50/30 opacity-60 line-through hidden' : ''}
                                         ${r.status !== 'completed' && r.status !== 'cancelled' ? (r.type === 'group' ? 'bg-purple-50/20 hover:bg-purple-50/50' : 'bg-blue-50/20 hover:bg-blue-50/50') : ''}
                                     `}
                                 >

@@ -15,7 +15,7 @@ const ReservationMobileCards = ({ reservations, onView, onEdit, onDone, onCancel
                         className={`
                             rounded-lg p-2 shadow-sm transition-all space-y-2 bg-white
                             ${r.status === 'completed' ? 'bg-emerald-50/20 border-l-4 border-l-emerald-500 border-y border-r border-y-emerald-100/30 border-r-emerald-100/30 opacity-75 line-through' : ''}
-                            ${r.status === 'cancelled' ? 'bg-red-50/20 border-l-4 border-l-red-500 border-y border-r border-y-red-100/30 border-r-red-100/30 opacity-60 line-through' : ''}
+                            ${r.status === 'cancelled' ? 'bg-red-50/20 border-l-4 border-l-red-500 border-y border-r border-y-red-100/30 border-r-red-100/30 opacity-60 line-through hidden' : ''}
                         `}
                     >
                         <div className="flex justify-between items-start">
