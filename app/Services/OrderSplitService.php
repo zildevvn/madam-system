@@ -82,6 +82,8 @@ class OrderSplitService
                 'status' => $sourceOrder->status,
                 'guest_count' => 1, // Default to 1 for the split-off portion
                 'total_price' => 0,
+                'service_fee_enabled' => $sourceOrder->service_fee_enabled ?? true,
+                'service_fee_amount' => 0,
                 'parent_order_id' => $parentOrderId,
             ]);
 

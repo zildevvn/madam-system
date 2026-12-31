@@ -237,6 +237,9 @@ const CashierHistoryLane = ({
                                                 {order.status !== 'cancelled' && order.discount_amount > 0 && (
                                                     <div className="text-[10px] text-orange-500 font-bold uppercase tracking-tight">-{formatPrice(order.discount_amount)}đ</div>
                                                 )}
+                                                {order.status !== 'cancelled' && Number(order.service_fee_amount) > 0 && (
+                                                    <div className="text-[10px] text-emerald-600 font-bold uppercase tracking-tight">+{formatPrice(order.service_fee_amount)}đ (3%)</div>
+                                                )}
                                             </div>
                                         </div>
 

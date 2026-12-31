@@ -47,6 +47,7 @@ class SplitPaymentTest extends TestCase
         $this->paymentService->completeOrder($order->id, [
             'payment_method' => 'cash',
             'cashier_id' => $this->cashier->id,
+            'service_fee_enabled' => false,
         ]);
 
         $order->refresh();
@@ -73,6 +74,7 @@ class SplitPaymentTest extends TestCase
         $this->paymentService->completeOrder($order->id, [
             'payment_method' => 'split',
             'cashier_id' => $this->cashier->id,
+            'service_fee_enabled' => false,
             'payments' => [
                 ['payment_method' => 'cash', 'amount' => 200000],
                 ['payment_method' => 'bank', 'amount' => 300000],
@@ -116,6 +118,7 @@ class SplitPaymentTest extends TestCase
         $this->paymentService->completeOrder($order1->id, [
             'payment_method' => 'split',
             'cashier_id' => $this->cashier->id,
+            'service_fee_enabled' => false,
             'payments' => [
                 ['payment_method' => 'cash', 'amount' => 100000],
                 ['payment_method' => 'bank', 'amount' => 400000],
@@ -157,6 +160,7 @@ class SplitPaymentTest extends TestCase
         $this->paymentService->completeOrder($order->id, [
             'payment_method' => 'split',
             'cashier_id' => $this->cashier->id,
+            'service_fee_enabled' => false,
             'payments' => [
                 ['payment_method' => 'cash', 'amount' => 200000],
                 ['payment_method' => 'bank', 'amount' => 300000],
@@ -190,6 +194,7 @@ class SplitPaymentTest extends TestCase
 
         $this->paymentService->updatePayment($order->id, [
             'payment_method' => 'split',
+            'service_fee_enabled' => false,
             'payments' => [
                 ['payment_method' => 'cash', 'amount' => 200000],
                 ['payment_method' => 'bank', 'amount' => 300000],
@@ -267,5 +272,50 @@ class SplitPaymentTest extends TestCase
 
         $this->assertEquals('completed', $order1->status);
         $this->assertEquals('pending', $order2->status);
+    }
+
+    public function test_service_fee_defaults_to_3_percent_and_can_be_disabled()
+    {
+        $order = Order::create([
+            'table_id' => $this->table1->id,
+            'status' => 'pending',
+            'total_price' => 500000,
+        ]);
+
+        $this->assertTrue((bool) $order->service_fee_enabled);
+
+        $this->paymentService->completeOrder($order->id, [
+            'payment_method' => 'cash',
+            'cashier_id' => $this->cashier->id,
+        ]);
+
+        $order->refresh();
+        $this->assertTrue((bool) $order->service_fee_enabled);
+        $this->assertEquals(15000, $order->service_fee_amount);
+        $this->assertEquals(515000, $order->total_price);
+        $this->assertEquals(515000, $order->payments[0]->amount);
+    }
+
+    public function test_service_fee_calculated_after_discount_and_rounded()
+    {
+        $order = Order::create([
+            'table_id' => $this->table1->id,
+            'status' => 'pending',
+            'total_price' => 150000,
+        ]);
+
+        // 150000 - 26550 = 123450 -> 3% = 3703.5 -> rounds to 3704 -> final = 127154
+        $this->paymentService->completeOrder($order->id, [
+            'payment_method' => 'cash',
+            'cashier_id' => $this->cashier->id,
+            'discount_type' => 'fixed',
+            'discount_value' => 26550,
+        ]);
+
+        $order->refresh();
+        $this->assertEquals(150000, $order->subtotal);
+        $this->assertEquals(26550, $order->discount_amount);
+        $this->assertEquals(3704, $order->service_fee_amount);
+        $this->assertEquals(127154, $order->total_price);
     }
 }

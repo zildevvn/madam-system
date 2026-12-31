@@ -34,6 +34,8 @@ const PaymentModal = ({
     onUpdateShowExtras,
     requiresVat = false,
     onUpdateRequiresVat,
+    serviceFeeEnabled = true,
+    onUpdateServiceFeeEnabled,
     isHistoryEdit = false,
     isLoading = false,
     onPreparePrint
@@ -49,6 +51,7 @@ const PaymentModal = ({
         setTargetTableId,
         draftTotal,
         discountAmount,
+        serviceFeeAmount,
         finalTotal,
         handlePayment,
         handleUpdateQuantity,
@@ -75,6 +78,7 @@ const PaymentModal = ({
         discountValue,
         cashierNote,
         requiresVat,
+        serviceFeeEnabled,
         paymentMethod,
         setPaymentMethod: onUpdatePaymentMethod,
         payments,
@@ -235,6 +239,9 @@ const PaymentModal = ({
                     handlePrintInvoice={handlePrintInvoice}
                     requiresVat={requiresVat}
                     onUpdateRequiresVat={onUpdateRequiresVat}
+                    serviceFeeEnabled={serviceFeeEnabled}
+                    onUpdateServiceFeeEnabled={onUpdateServiceFeeEnabled}
+                    serviceFeeAmount={serviceFeeAmount}
                 />
             </div>
 

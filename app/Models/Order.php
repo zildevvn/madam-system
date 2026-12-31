@@ -33,6 +33,8 @@ class Order extends Model
         'discount_amount',
         'payment_method',
         'requires_vat',
+        'service_fee_enabled',
+        'service_fee_amount',
         'cashier_note',
         'order_note',
         'guest_count',
@@ -42,10 +44,13 @@ class Order extends Model
 
     protected $attributes = [
         'requires_vat' => false,
+        'service_fee_enabled' => true,
+        'service_fee_amount' => 0,
     ];
 
     protected $casts = [
         'requires_vat' => 'boolean',
+        'service_fee_enabled' => 'boolean',
         'completed_at' => 'datetime',
         'printed_at' => 'datetime',
     ];

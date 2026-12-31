@@ -218,6 +218,10 @@ export const useCashierHistory = (historyOrders = []) => {
             const aggregatedDiscountAmount = g.allOrders.reduce(
                 (sum, o) => sum + (Number(o.discount_amount) || 0), 0
             );
+            const aggregatedServiceFeeAmount = g.allOrders.reduce(
+                (sum, o) => sum + (Number(o.service_fee_amount) || 0), 0
+            );
+            const anyServiceFeeEnabled = g.allOrders.some(o => Boolean(o.service_fee_enabled));
             // [FIX] Use ?? not || — a legitimately-zero subtotal must not fall back to total_price.
             const aggregatedSubtotal = g.allOrders.reduce(
                 (sum, o) => sum + (Number(o.subtotal ?? o.total_price) || 0), 0
@@ -243,6 +247,8 @@ export const useCashierHistory = (historyOrders = []) => {
                 isGroup: !!primaryOrder.reservation_id,
                 total_price: aggregatedTotalPrice,
                 discount_amount: aggregatedDiscountAmount,
+                service_fee_enabled: anyServiceFeeEnabled,
+                service_fee_amount: aggregatedServiceFeeAmount,
                 itemDiscountsTotal: aggregatedItemDiscountsTotal,
                 subtotal: aggregatedSubtotal,
                 merged_tables: mergedTablesRange,

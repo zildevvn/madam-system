@@ -13,7 +13,7 @@ const PAYMENT_METHOD_LABELS = {
     split: 'Hỗn hợp'
 };
 
-const Receipt = ({ order, tableName, allTables, discountType = 'fixed', discountValue = 0, paymentMethod, payments = [] }) => {
+const Receipt = ({ order, tableName, allTables, discountType = 'fixed', discountValue = 0, serviceFeeEnabled, paymentMethod, payments = [] }) => {
     const [printDate] = React.useState(new Date());
 
     const resolveTableLabel = (tid) => {
@@ -65,9 +65,17 @@ const Receipt = ({ order, tableName, allTables, discountType = 'fixed', discount
         ? Number(order.discount_amount)
         : calculatedGlobalDiscount;
 
+    const afterDiscountTotal = Math.max(0, remainingAfterItemDiscounts - globalDiscountAmount);
+    const isServiceFeeActive = isCompleted
+        ? Boolean(order.service_fee_enabled)
+        : (serviceFeeEnabled !== undefined ? Boolean(serviceFeeEnabled) : Boolean(order.service_fee_enabled ?? true));
+    const serviceFeeAmount = isCompleted && order.service_fee_amount !== undefined
+        ? Number(order.service_fee_amount)
+        : (isServiceFeeActive ? Math.round(afterDiscountTotal * 0.03) : 0);
+
     const finalTotal = isCompleted && order.total_price !== undefined
         ? Number(order.total_price)
-        : Math.max(0, remainingAfterItemDiscounts - globalDiscountAmount);
+        : afterDiscountTotal + serviceFeeAmount;
 
     // [FIX] For merged tables, the grossTotal calculated from items might be incomplete.
     // We reverse-engineer the true gross total from the saved subtotal + item discounts.
@@ -283,6 +291,13 @@ const Receipt = ({ order, tableName, allTables, discountType = 'fixed', discount
                             <tr className="receipt-total-row">
                                 <td align="left" width="60%" className="align-left">Global Discount {discountType === 'percent' ? `(${discountValue}%)` : ''}</td>
                                 <td colSpan="2" align="right" width="40%" className="align-right">-{formatPrice(globalDiscountAmount)}</td>
+                            </tr>
+                        )}
+
+                        {serviceFeeAmount > 0 && (
+                            <tr className="receipt-total-row">
+                                <td align="left" width="60%" className="align-left">Service Fee (3%)</td>
+                                <td colSpan="2" align="right" width="40%" className="align-right">+{formatPrice(serviceFeeAmount)}</td>
                             </tr>
                         )}
                     </tbody>

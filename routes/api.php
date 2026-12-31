@@ -40,6 +40,7 @@ Route::middleware('web')->group(function () {
     Route::patch('/orders/{id}/note', [OrderController::class, 'updateOrderNote']);
     Route::patch('/orders/{id}/guest-count', [OrderController::class, 'updateGuestCount']);
     Route::patch('/orders/{id}/discount', [OrderController::class, 'updateOrderDiscount'])->name('order.discount.update');
+    Route::patch('/orders/{id}/service-fee', [OrderController::class, 'updateServiceFee'])->name('order.service-fee.update');
     Route::post('/orders/{id}/split', [OrderController::class, 'split']);
     Route::post('/orders/{id}/merge-back', [OrderController::class, 'mergeBack']);
     Route::post('/orders/{id}/print-drinks', [OrderController::class, 'printDrinkBill']);

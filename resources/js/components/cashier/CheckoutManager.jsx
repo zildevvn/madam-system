@@ -32,6 +32,12 @@ const checkoutReducer = (state, action) => {
                     payments: [],
                     showExtras: false,
                     requiresVat: Boolean(action.payload.order?.requires_vat || false),
+                    serviceFeeEnabled: action.payload.order?.service_fee_enabled !== undefined
+                        ? Boolean(action.payload.order.service_fee_enabled)
+                        : true,
+                    serverServiceFeeEnabled: action.payload.order?.service_fee_enabled !== undefined
+                        ? Boolean(action.payload.order.service_fee_enabled)
+                        : true,
                     initializedOrderId: action.payload.orderId
                 }
             };
@@ -53,6 +59,7 @@ const checkoutReducer = (state, action) => {
                     })),
                     showExtras: true,
                     requiresVat: Boolean(action.payload.order?.requires_vat || false),
+                    serviceFeeEnabled: Boolean(action.payload.order?.service_fee_enabled || false),
                     discountType: action.payload.order.discount_type || 'fixed',
                     discountValue: action.payload.order.discount_value || 0,
                     cashierNote: action.payload.order.cashier_note || '',
@@ -90,6 +97,14 @@ const checkoutReducer = (state, action) => {
                     discountValue: Number(action.payload.order?.discount_value) || 0,
                     serverDiscountType: action.payload.order?.discount_type || 'fixed',
                     serverDiscountValue: Number(action.payload.order?.discount_value) || 0,
+                    serviceFeeEnabled: action.payload.serverServiceFeeChanged
+                        ? (action.payload.order?.service_fee_enabled !== undefined
+                            ? Boolean(action.payload.order.service_fee_enabled)
+                            : true)
+                        : state[action.payload.lookupKey].serviceFeeEnabled,
+                    serverServiceFeeEnabled: action.payload.order?.service_fee_enabled !== undefined
+                        ? Boolean(action.payload.order.service_fee_enabled)
+                        : true,
                 }
             };
 
@@ -160,12 +175,22 @@ const CheckoutManager = ({
             existing.step === 1 &&
             JSON.stringify(existing.serverItems) !== JSON.stringify(initialItems);
 
+        const serverServiceFeeVal = currentOrder.service_fee_enabled !== undefined
+            ? Boolean(currentOrder.service_fee_enabled)
+            : true;
+
+        const serverServiceFeeChanged =
+            existing &&
+            existing.step === 1 &&
+            existing.serverServiceFeeEnabled !== serverServiceFeeVal;
+
         const serverDiscountChanged =
             existing &&
             existing.step === 1 &&
             (
                 existing.serverDiscountType !== (currentOrder.discount_type || 'fixed') ||
-                existing.serverDiscountValue !== (Number(currentOrder.discount_value) || 0)
+                existing.serverDiscountValue !== (Number(currentOrder.discount_value) || 0) ||
+                serverServiceFeeChanged
             );
 
         if (!existing || isOrderSwitched) {
@@ -192,7 +217,8 @@ const CheckoutManager = ({
                     payload: {
                         lookupKey,
                         items: initialItems,
-                        order: currentOrder
+                        order: currentOrder,
+                        serverServiceFeeChanged
                     }
                 });
             }
@@ -485,9 +511,24 @@ const CheckoutManager = ({
             onUpdateRequiresVat: (requiresVat) =>
                 updateContext(activeModalId, {
                     requiresVat: Boolean(requiresVat)
-                })
+                }),
+
+            onUpdateServiceFeeEnabled: async (enabled) => {
+                const nextEnabled = Boolean(enabled);
+                updateContext(activeModalId, {
+                    serviceFeeEnabled: nextEnabled
+                });
+                if (!isActiveHistory && activeOrderId) {
+                    try {
+                        await orderApi.updateServiceFee(activeOrderId, nextEnabled);
+                    } catch (err) {
+                        console.error('Failed to update service fee:', err);
+                        toast.error('Không thể cập nhật phí phục vụ');
+                    }
+                }
+            }
         };
-    }, [activeModalId, updateContext]);
+    }, [activeModalId, activeOrderId, isActiveHistory, updateContext]);
 
     const isGroup = !!activeModal?.order?.isGroup;
     const currentMethod = activeModalId
@@ -566,6 +607,7 @@ const CheckoutManager = ({
                 payments={ctx?.payments || []}
                 showExtras={ctx?.showExtras || false}
                 requiresVat={ctx?.requiresVat || false}
+                serviceFeeEnabled={ctx?.serviceFeeEnabled ?? (!activeModal.isHistory)}
                 {...modalHandlers}
             />
 
@@ -578,6 +620,7 @@ const CheckoutManager = ({
                         allTables={printData.allTables}
                         discountType={printData.discountType}
                         discountValue={printData.discountValue}
+                        serviceFeeEnabled={printData.serviceFeeEnabled}
                         paymentMethod={printData.paymentMethod}
                         payments={printData.payments}
                     />,

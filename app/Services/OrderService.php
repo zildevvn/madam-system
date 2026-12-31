@@ -597,6 +597,32 @@ class OrderService
         return $order;
     }
 
+    public function updateServiceFee($orderId, bool $enabled)
+    {
+        $order = Order::findOrFail($orderId);
+        if (!in_array($order->status, ['draft', 'pending', 'processing'])) {
+            throw new \Exception('Cannot update service fee for a completed or cancelled order.');
+        }
+
+        $order->service_fee_enabled = $enabled;
+        $order->save();
+
+        $order->load([
+            'items.product:id,name,name_vi,price,type',
+            'table:id,name',
+            'server:id,name',
+            'cashier:id,name'
+        ]);
+
+        try {
+            broadcast(new OrderUpdated($order, 'order_updated'));
+        } catch (\Exception $e) {
+            Log::error('Broadcast failed during order service fee update: ' . $e->getMessage());
+        }
+
+        return $order;
+    }
+
     public function updateItemDiscount($itemId, array $data)
     {
         $item = OrderItem::with('order')->findOrFail($itemId);

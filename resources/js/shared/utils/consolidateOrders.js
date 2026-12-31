@@ -58,6 +58,9 @@ export const consolidateOrders = (tables, tableIdToGroupKey, { filterType = null
                     guestCount: order.guest_count || 1,
                     discount_type: order.discount_type || 'fixed',
                     discount_value: Number(order.discount_value) || 0,
+                    service_fee_enabled: order.service_fee_enabled !== undefined ? Boolean(order.service_fee_enabled) : true,
+                    service_fee_amount: Number(order.service_fee_amount || 0),
+                    requires_vat: Boolean(order.requires_vat || false),
                     items: [],
                     itemsMap: {},
                     orders: [], // [NEW] Track individual orders for split payment support

@@ -38,7 +38,10 @@ const PaymentModalFooter = ({
     handleSplitOrder,
     handlePrintInvoice,
     requiresVat = false,
-    onUpdateRequiresVat
+    onUpdateRequiresVat,
+    serviceFeeEnabled = true,
+    onUpdateServiceFeeEnabled,
+    serviceFeeAmount = 0
 }) => {
     const hasAnyDiscount = discountAmount > 0 || itemDiscountsTotal > 0;
 
@@ -204,6 +207,23 @@ const PaymentModalFooter = ({
                     <div className="flex justify-between items-center">
                         <span className="text-[9px] font-bold text-orange-400 uppercase tracking-tight">Tổng cộng đã giảm</span>
                         <span className="text-[9px] font-bold text-orange-400">-{formatPrice(discountAmount + itemDiscountsTotal)}đ</span>
+                    </div>
+                )}
+                {!isSplitMode && (
+                    <div className="flex justify-between items-center pt-1 mt-0.5 border-t border-orange-100/80">
+                        <label className="flex items-center gap-2 cursor-pointer select-none">
+                            <input
+                                type="checkbox"
+                                checked={Boolean(serviceFeeEnabled)}
+                                onChange={(e) => onUpdateServiceFeeEnabled?.(e.target.checked)}
+                                disabled={isProcessing}
+                                className="w-4 h-4 text-orange-500 rounded border-gray-300 focus:ring-orange-400 cursor-pointer"
+                            />
+                            <span className="text-xs font-bold text-gray-700">Phí phục vụ (3%)</span>
+                        </label>
+                        <span className={`text-xs font-bold ${serviceFeeEnabled ? 'text-gray-700' : 'text-gray-400'}`}>
+                            {serviceFeeEnabled ? `+${formatPrice(serviceFeeAmount)}đ` : '0đ'}
+                        </span>
                     </div>
                 )}
             </div>

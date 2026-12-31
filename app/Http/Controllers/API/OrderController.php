@@ -126,6 +126,17 @@ class OrderController extends Controller
         return $this->success($order, 'Order discount updated successfully');
     }
 
+    public function updateServiceFee(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'service_fee_enabled' => 'required|boolean',
+        ]);
+
+        $order = $this->orderService->updateServiceFee($id, (bool) $validated['service_fee_enabled']);
+
+        return $this->success($order, 'Service fee updated successfully');
+    }
+
     public function updateItemDiscount(Request $request, $itemId)
     {
         $validated = $request->validate([

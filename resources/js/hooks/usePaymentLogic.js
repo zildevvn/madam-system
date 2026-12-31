@@ -23,6 +23,7 @@ export const usePaymentLogic = ({
     discountValue,
     cashierNote,
     requiresVat = false,
+    serviceFeeEnabled = false,
     isHistoryEdit = false,
     paymentMethod,
     setPaymentMethod,
@@ -85,6 +86,7 @@ export const usePaymentLogic = ({
         grossTotal: draftTotal,
         itemDiscountsTotal,
         globalDiscountAmount: discountAmount,
+        serviceFeeAmount,
         finalTotal
     } = useMemo(() => {
         if (isHistoryEdit && currentOrder) {
@@ -116,6 +118,34 @@ export const usePaymentLogic = ({
                 0
             );
 
+            const savedServiceFeeEnabled = Boolean(currentOrder.service_fee_enabled);
+            if (Boolean(serviceFeeEnabled) === savedServiceFeeEnabled) {
+                return {
+                    grossTotal:
+                        Number(currentOrder.subtotal) +
+                        calculatedItemDiscounts,
+                    itemDiscountsTotal: calculatedItemDiscounts,
+                    globalDiscountAmount: Number(
+                        currentOrder.discount_amount || 0
+                    ),
+                    serviceFeeAmount: Number(
+                        currentOrder.service_fee_amount || 0
+                    ),
+                    finalTotal: Number(
+                        currentOrder.total_price || 0
+                    )
+                };
+            }
+
+            const baseAfterDiscount = Math.max(
+                0,
+                Number(currentOrder.subtotal ?? currentOrder.total_price) -
+                    Number(currentOrder.discount_amount || 0)
+            );
+            const recalculatedServiceFee = serviceFeeEnabled
+                ? Math.round(baseAfterDiscount * 0.03)
+                : 0;
+
             return {
                 grossTotal:
                     Number(currentOrder.subtotal) +
@@ -124,20 +154,24 @@ export const usePaymentLogic = ({
                 globalDiscountAmount: Number(
                     currentOrder.discount_amount || 0
                 ),
-                finalTotal: Number(
-                    currentOrder.total_price || 0
-                )
+                serviceFeeAmount: recalculatedServiceFee,
+                finalTotal: baseAfterDiscount + recalculatedServiceFee
             };
         }
 
-        return calculateTotals(draftItems, {
-            type: discountType,
-            value: discountValue
-        });
+        return calculateTotals(
+            draftItems,
+            {
+                type: discountType,
+                value: discountValue
+            },
+            serviceFeeEnabled
+        );
     }, [
         draftItems,
         discountType,
         discountValue,
+        serviceFeeEnabled,
         isHistoryEdit,
         currentOrder
     ]);
@@ -160,7 +194,8 @@ export const usePaymentLogic = ({
                             : [],
                     discount_type: discountType,
                     discount_value: discountValue,
-                    cashier_note: cashierNote
+                    cashier_note: cashierNote,
+                    service_fee_enabled: Boolean(serviceFeeEnabled)
                 });
             } else {
                 // [WHY] relatedOrderIds contains all order IDs merged into a unified group view.
@@ -236,6 +271,7 @@ export const usePaymentLogic = ({
                     discount_value: discountValue,
                     cashier_note: cashierNote,
                     requires_vat: Boolean(requiresVat),
+                    service_fee_enabled: Boolean(serviceFeeEnabled),
                     sibling_order_ids: relatedIds
                 });
             }
@@ -259,6 +295,7 @@ export const usePaymentLogic = ({
         discountValue,
         cashierNote,
         requiresVat,
+        serviceFeeEnabled,
         payments,
         onPaymentSuccess,
         isHistoryEdit
@@ -951,6 +988,7 @@ export const usePaymentLogic = ({
             siblingOrderIds,
             discountType,
             discountValue,
+            serviceFeeEnabled,
             paymentMethod,
             payments: payments.map(payment => ({
                 ...payment
@@ -974,6 +1012,7 @@ export const usePaymentLogic = ({
         draftItems,
         discountType,
         discountValue,
+        serviceFeeEnabled,
         paymentMethod,
         payments,
         dispatch,
@@ -1001,6 +1040,7 @@ export const usePaymentLogic = ({
         setTargetTableId,
         draftTotal,
         discountAmount,
+        serviceFeeAmount,
         finalTotal,
         handlePayment,
         handleUpdateQuantity,

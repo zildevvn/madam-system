@@ -47,6 +47,12 @@ class OrderPaymentService
             }
 
             $groupDiscountAmount = min($groupSubtotal, $groupDiscountAmount);
+            $groupAfterDiscount = max(0, $groupSubtotal - $groupDiscountAmount);
+
+            $serviceFeeEnabled = array_key_exists('service_fee_enabled', $data)
+                ? filter_var($data['service_fee_enabled'], FILTER_VALIDATE_BOOLEAN)
+                : (bool) ($order->service_fee_enabled ?? true);
+            $groupServiceFeeAmount = $serviceFeeEnabled ? (int) round($groupAfterDiscount * 0.03) : 0;
 
             // [WHY] Finalize ALL related orders by distributing the group discount
             $remainingDiscount = $groupDiscountAmount;
@@ -62,7 +68,9 @@ class OrderPaymentService
                     $remainingDiscount = max(0, $remainingDiscount - $orderDiscount);
                 }
 
-                $finalOrderPrice = max(0, $o->total_price - $orderDiscount);
+                $baseAfterDiscount = max(0, $o->total_price - $orderDiscount);
+                $orderServiceFee = $isPrimary ? $groupServiceFeeAmount : 0;
+                $finalOrderPrice = $baseAfterDiscount + $orderServiceFee;
 
                 $primaryRequiresVat = array_key_exists('requires_vat', $data)
                     ? filter_var($data['requires_vat'], FILTER_VALIDATE_BOOLEAN)
@@ -72,6 +80,8 @@ class OrderPaymentService
                     'status' => Order::STATUS_COMPLETED,
                     'payment_method' => $data['payment_method'] ?? null,
                     'requires_vat' => $isPrimary ? $primaryRequiresVat : false,
+                    'service_fee_enabled' => $isPrimary ? $serviceFeeEnabled : false,
+                    'service_fee_amount' => $isPrimary ? $groupServiceFeeAmount : 0,
                     'cashier_id' => $data['cashier_id'] ?? null,
                     'cashier_note' => $data['cashier_note'] ?? $o->cashier_note,
                     'subtotal' => $o->total_price,
@@ -110,7 +120,7 @@ class OrderPaymentService
                         }
                     }
                 } else {
-                    $groupFinalTotal = $groupSubtotal - $groupDiscountAmount;
+                    $groupFinalTotal = $groupAfterDiscount + $groupServiceFeeAmount;
                     if ($groupFinalTotal > 0) {
                         $ratio = $finalOrderPrice / $groupFinalTotal;
                         $remainingAmount = $finalOrderPrice;
@@ -209,6 +219,7 @@ class OrderPaymentService
                     'discount_type' => null,
                     'discount_value' => 0,
                     'discount_amount' => 0,
+                    'service_fee_amount' => 0,
                     'updated_at' => $now
                 ]);
 
@@ -266,7 +277,13 @@ class OrderPaymentService
             }
 
             $groupDiscountAmount = min($groupSubtotal, $groupDiscountAmount);
-            $groupFinalTotal = $groupSubtotal - $groupDiscountAmount;
+            $groupAfterDiscount = max(0, $groupSubtotal - $groupDiscountAmount);
+
+            $serviceFeeEnabled = array_key_exists('service_fee_enabled', $data)
+                ? filter_var($data['service_fee_enabled'], FILTER_VALIDATE_BOOLEAN)
+                : (bool) $order->service_fee_enabled;
+            $groupServiceFeeAmount = $serviceFeeEnabled ? (int) round($groupAfterDiscount * 0.03) : 0;
+            $groupFinalTotal = $groupAfterDiscount + $groupServiceFeeAmount;
 
             // [WHY] Update ALL related orders by distributing the group discount
             $remainingDiscount = $groupDiscountAmount;
@@ -282,7 +299,9 @@ class OrderPaymentService
                     $remainingDiscount = max(0, $remainingDiscount - $orderDiscount);
                 }
 
-                $finalOrderPrice = max(0, $sourcePrice - $orderDiscount);
+                $baseAfterDiscount = max(0, $sourcePrice - $orderDiscount);
+                $orderServiceFee = $isPrimary ? $groupServiceFeeAmount : 0;
+                $finalOrderPrice = $baseAfterDiscount + $orderServiceFee;
 
                 $updateData = [
                     'payment_method' => $data['payment_method'] ?? $o->payment_method,
@@ -290,6 +309,8 @@ class OrderPaymentService
                     'discount_type' => $isPrimary ? $discountType : null,
                     'discount_value' => $isPrimary ? $discountValue : 0,
                     'discount_amount' => $isPrimary ? $groupDiscountAmount : 0,
+                    'service_fee_enabled' => $isPrimary ? $serviceFeeEnabled : false,
+                    'service_fee_amount' => $isPrimary ? $groupServiceFeeAmount : 0,
                     'total_price' => $finalOrderPrice,
                 ];
 

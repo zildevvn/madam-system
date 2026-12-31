@@ -18,7 +18,9 @@ export const calculateItemDiscount = (item) => {
     return disc * qty;
 };
 
-export const calculateTotals = (items = [], globalDiscount = { type: 'fixed', value: 0 }) => {
+export const SERVICE_FEE_RATE = 0.03;
+
+export const calculateTotals = (items = [], globalDiscount = { type: 'fixed', value: 0 }, serviceFeeEnabled = false) => {
     const grossTotal = items.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.quantity || 0)), 0);
     const itemDiscountsTotal = items.reduce((sum, item) => sum + calculateItemDiscount(item), 0);
     
@@ -35,13 +37,17 @@ export const calculateTotals = (items = [], globalDiscount = { type: 'fixed', va
     }
     
     globalDiscountAmount = Math.min(subtotalAfterItems, globalDiscountAmount);
-    const finalTotal = Math.max(0, subtotalAfterItems - globalDiscountAmount);
+    const totalAfterDiscount = Math.max(0, subtotalAfterItems - globalDiscountAmount);
+    const serviceFeeAmount = serviceFeeEnabled ? Math.round(totalAfterDiscount * SERVICE_FEE_RATE) : 0;
+    const finalTotal = totalAfterDiscount + serviceFeeAmount;
     
     return {
         grossTotal,
         itemDiscountsTotal,
         subtotalAfterItems,
         globalDiscountAmount,
+        totalAfterDiscount,
+        serviceFeeAmount,
         finalTotal
     };
 };

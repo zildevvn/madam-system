@@ -70,6 +70,12 @@ const orderApi = {
         const response = await axios.patch(`/api/orders/${orderId}/discount`, payload);
         return response.data;
     },
+    updateServiceFee: async (orderId, serviceFeeEnabled) => {
+        const response = await axios.patch(`/api/orders/${orderId}/service-fee`, {
+            service_fee_enabled: Boolean(serviceFeeEnabled)
+        });
+        return response.data;
+    },
     updateItemDiscount: async (itemId, payload) => {
         const response = await axios.patch(`/api/order-items/${itemId}/discount`, payload);
         return response.data;
